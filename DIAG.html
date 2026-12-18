@@ -1,0 +1,949 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIAG 4.2 | CCC</title>
+
+<style>
+:root {
+    --bg:#0b0c12;
+    --panel:#171923;
+    --panel2:#202330;
+    --border:#343748;
+    --purple:#a879ff;
+    --purple2:#7145bd;
+    --text:#eeeefa;
+    --muted:#85899e;
+    --green:#65e5a0;
+    --blue:#65baff;
+    --red:#ff667e;
+}
+
+* { box-sizing:border-box; }
+
+body {
+    margin:0;
+    min-height:100vh;
+    padding:18px;
+    background:var(--bg);
+    color:var(--text);
+    font-family:Arial,sans-serif;
+    overflow-x:hidden;
+}
+
+/* BACKGROUND */
+
+.background {
+    position:fixed;
+    inset:0;
+    z-index:-2;
+    overflow:hidden;
+    pointer-events:none;
+    background:
+        radial-gradient(ellipse at 15% 15%,#47246c55,transparent 42%),
+        radial-gradient(ellipse at 85% 75%,#243f7950,transparent 42%),
+        #0b0c12;
+}
+
+.background::before {
+    content:"";
+    position:absolute;
+    inset:-50%;
+    background-image:
+        linear-gradient(#a879ff12 1px,transparent 1px),
+        linear-gradient(90deg,#a879ff12 1px,transparent 1px);
+    background-size:42px 42px;
+    transform:perspective(500px) rotateX(55deg);
+    animation:gridMove 18s linear infinite;
+}
+
+.background::after {
+    content:"";
+    position:absolute;
+    width:450px;
+    height:450px;
+    border-radius:50%;
+    background:#914dff20;
+    filter:blur(100px);
+    top:10%;
+    left:30%;
+    animation:glow 8s ease-in-out infinite alternate;
+}
+
+@keyframes gridMove {
+    from { background-position:0 0; }
+    to { background-position:0 42px; }
+}
+
+@keyframes glow {
+    from { transform:translate(-80px,-40px); }
+    to { transform:translate(100px,80px); }
+}
+
+.particle {
+    position:absolute;
+    border-radius:50%;
+    background:#b98aff;
+    box-shadow:0 0 12px #a879ff;
+    animation:floatUp linear infinite;
+}
+
+@keyframes floatUp {
+    from { transform:translateY(110vh) translateX(0); }
+    to { transform:translateY(-20vh) translateX(35px); }
+}
+
+/* MAIN */
+
+.app {
+    width:100%;
+    max-width:760px;
+    margin:auto;
+    background:#12141bef;
+    border:1px solid var(--border);
+    border-radius:12px;
+    overflow:hidden;
+    box-shadow:0 20px 80px #000b,0 0 35px #8952d522;
+    backdrop-filter:blur(12px);
+}
+
+header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px 18px;
+    background:linear-gradient(100deg,#291b3c,#171923 70%);
+    border-bottom:1px solid var(--border);
+}
+
+.logo {
+    font-size:23px;
+    font-weight:900;
+    letter-spacing:2px;
+}
+
+.logo span { color:var(--purple); }
+
+.version {
+    font-size:9px;
+    color:var(--muted);
+    margin-top:5px;
+    letter-spacing:1px;
+}
+
+.status {
+    font-size:10px;
+    color:var(--green);
+    border:1px solid #34744f;
+    padding:7px 10px;
+    border-radius:5px;
+    background:#18302555;
+}
+
+main { padding:14px; }
+
+.section-title {
+    color:var(--muted);
+    font-size:10px;
+    font-weight:bold;
+    letter-spacing:1.5px;
+    margin:4px 0 9px;
+}
+
+.grid {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+}
+
+.metric {
+    background:linear-gradient(145deg,#1d202b,#151720);
+    border:1px solid var(--border);
+    border-radius:7px;
+    padding:11px;
+    min-width:0;
+    position:relative;
+    overflow:hidden;
+}
+
+.metric::after {
+    content:"";
+    position:absolute;
+    width:55px;
+    height:55px;
+    right:-25px;
+    top:-25px;
+    background:#a879ff12;
+    border-radius:50%;
+    filter:blur(15px);
+}
+
+.metric-head {
+    display:flex;
+    justify-content:space-between;
+    gap:5px;
+    color:var(--muted);
+    font-size:9px;
+    position:relative;
+    z-index:1;
+}
+
+.metric-value {
+    font-size:24px;
+    font-weight:bold;
+    margin:9px 0;
+    letter-spacing:-1px;
+    overflow-wrap:anywhere;
+}
+
+.metric-value.gpu-name {
+    font-size:14px;
+    line-height:1.4;
+    letter-spacing:0;
+    min-height:40px;
+}
+
+.metric-value small {
+    font-size:10px;
+    color:var(--muted);
+    letter-spacing:0;
+    font-weight:normal;
+}
+
+.subvalue {
+    color:var(--muted);
+    font-size:9px;
+    margin-top:6px;
+    overflow-wrap:anywhere;
+}
+
+.bar {
+    height:4px;
+    background:#373948;
+    border-radius:5px;
+    overflow:hidden;
+}
+
+.bar-fill {
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--purple2),var(--purple));
+    transition:width .5s;
+}
+
+.panel {
+    background:linear-gradient(145deg,#1b1e29,#151720);
+    border:1px solid var(--border);
+    border-radius:7px;
+    padding:12px;
+    margin-top:12px;
+}
+
+.panel-head {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    margin-bottom:11px;
+    font-size:10px;
+    font-weight:bold;
+    letter-spacing:.5px;
+}
+
+.panel-head span:last-child {
+    color:var(--purple);
+    font-size:9px;
+}
+
+canvas {
+    width:100%;
+    height:90px;
+    display:block;
+}
+
+.graph-label {
+    color:var(--muted);
+    font-size:9px;
+    margin-top:7px;
+}
+
+.info-grid {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+}
+
+.info {
+    background:var(--panel2);
+    padding:9px;
+    border-radius:5px;
+    min-width:0;
+}
+
+.info span {
+    display:block;
+    font-size:9px;
+    color:var(--muted);
+    margin-bottom:6px;
+}
+
+.info strong {
+    font-size:11px;
+    overflow-wrap:anywhere;
+}
+
+.actions {
+    display:flex;
+    gap:7px;
+    margin-top:12px;
+}
+
+button {
+    flex:1;
+    background:#292238;
+    color:#e0ceff;
+    border:1px solid #7652a9;
+    padding:11px 5px;
+    border-radius:5px;
+    cursor:pointer;
+    font-size:9px;
+    font-weight:bold;
+    transition:.2s;
+}
+
+button:hover {
+    background:#493265;
+    box-shadow:0 0 15px #a879ff30;
+}
+
+button:disabled {
+    opacity:.5;
+    cursor:wait;
+}
+
+.log {
+    height:90px;
+    overflow-y:auto;
+    background:#0d0f15;
+    padding:9px;
+    border-radius:5px;
+    font-family:monospace;
+    font-size:10px;
+    color:var(--green);
+}
+
+.log div { margin-bottom:5px; }
+
+footer {
+    border-top:1px solid var(--border);
+    padding:11px 15px;
+    display:flex;
+    justify-content:space-between;
+    color:var(--muted);
+    font-size:9px;
+}
+
+@media(min-width:600px) {
+    .grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .info-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+
+@media(max-width:360px) {
+    body { padding:6px; }
+    main { padding:9px; }
+    .metric-value { font-size:20px; }
+    .actions { flex-wrap:wrap; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="background" id="background"></div>
+
+<div class="app">
+
+<header>
+    <div>
+        <div class="logo">DIAG <span>4.2</span></div>
+        <div class="version">COPPER CHICOS COBRE // SYSTEM MONITOR</div>
+    </div>
+    <div class="status" id="status">● ONLINE</div>
+</header>
+
+<main>
+
+<div class="section-title">DEVICE HARDWARE</div>
+
+<div class="grid">
+
+    <div class="metric">
+        <div class="metric-head">DEVICE RAM <span>PHYSICAL</span></div>
+        <div class="metric-value" id="ram">—</div>
+        <div class="bar"><div class="bar-fill" id="ramBar"></div></div>
+        <div class="subvalue" id="ramInfo">Detecting...</div>
+    </div>
+
+    <div class="metric">
+        <div class="metric-head">DEVICE STORAGE <span>WEB API</span></div>
+        <div class="metric-value" id="storage">—</div>
+        <div class="bar"><div class="bar-fill" id="storageBar"></div></div>
+        <div class="subvalue" id="storageInfo">Checking...</div>
+    </div>
+
+    <div class="metric">
+        <div class="metric-head">JS MEMORY <span>BROWSER</span></div>
+        <div class="metric-value" id="jsMemory">—</div>
+        <div class="bar"><div class="bar-fill" id="jsBar"></div></div>
+        <div class="subvalue" id="jsInfo">JavaScript heap</div>
+    </div>
+
+    <div class="metric">
+        <div class="metric-head">CPU THREADS <span>LOGICAL</span></div>
+        <div class="metric-value" id="cpu">—</div>
+        <div class="bar"><div class="bar-fill" id="cpuBar"></div></div>
+        <div class="subvalue">Logical processors reported</div>
+    </div>
+
+    <div class="metric">
+        <div class="metric-head">GPU NAME <span>GRAPHICS</span></div>
+        <div class="metric-value gpu-name" id="gpu">Detecting...</div>
+        <div class="bar"><div class="bar-fill" id="gpuBar"></div></div>
+        <div class="subvalue" id="gpuInfo">WebGL renderer</div>
+    </div>
+
+    <div class="metric">
+        <div class="metric-head">NETWORK <span>CONNECTION</span></div>
+        <div class="metric-value" id="network">—</div>
+        <div class="bar"><div class="bar-fill" id="networkBar"></div></div>
+        <div class="subvalue" id="networkInfo">Connection information</div>
+    </div>
+
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <span>LIVE MEMORY MONITOR</span>
+        <span id="graphStatus">INITIALIZING</span>
+    </div>
+    <canvas id="graph"></canvas>
+    <div class="graph-label">
+        JavaScript heap usage · Not total device RAM
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <span>DEVICE FINGERPRINT</span>
+        <span>CCC ID</span>
+    </div>
+
+    <div class="info-grid">
+        <div class="info"><span>PLATFORM</span><strong id="platform">—</strong></div>
+        <div class="info"><span>BROWSER</span><strong id="browser">—</strong></div>
+        <div class="info"><span>LANGUAGE</span><strong id="language">—</strong></div>
+        <div class="info"><span>SCREEN</span><strong id="screen">—</strong></div>
+        <div class="info"><span>ONLINE</span><strong id="online">—</strong></div>
+        <div class="info"><span>WEBGL</span><strong id="webgl">—</strong></div>
+        <div class="info"><span>PROTOCOL</span><strong id="protocol">—</strong></div>
+        <div class="info"><span>CORES</span><strong id="threads">—</strong></div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <span>DIAGNOSTIC SCORE</span>
+        <span id="score">— / 100</span>
+    </div>
+    <div class="bar" style="height:7px">
+        <div class="bar-fill" id="scoreBar"></div>
+    </div>
+    <div class="graph-label" id="scoreInfo">
+        Waiting for diagnostics...
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <span>SYSTEM LOGS</span>
+        <span>● LIVE</span>
+    </div>
+    <div class="log" id="logs"></div>
+</div>
+
+<div class="actions">
+    <button id="scanButton" onclick="scan()">SCAN DEVICE</button>
+    <button onclick="downloadReport()">EXPORT JSON</button>
+    <button onclick="location.reload()">RESTART</button>
+</div>
+
+</main>
+
+<footer>
+    <span>CCC ENGINE 4.2</span>
+    <span id="clock">00:00:00</span>
+    <span>SYSTEM MONITOR</span>
+</footer>
+
+</div>
+
+<script>
+
+// BACKGROUND PARTICLES: 100
+
+const background = document.getElementById("background");
+
+for (let i = 0; i < 100; i++) {
+    const p = document.createElement("div");
+    p.className = "particle";
+
+    const size = 1 + Math.random() * 3;
+
+    p.style.width = size + "px";
+    p.style.height = size + "px";
+    p.style.left = Math.random() * 100 + "%";
+    p.style.opacity = 0.2 + Math.random() * 0.7;
+    p.style.animationDuration = (8 + Math.random() * 22) + "s";
+    p.style.animationDelay = (-Math.random() * 25) + "s";
+
+    background.appendChild(p);
+}
+
+// HELPERS
+
+const $ = id => document.getElementById(id);
+
+let report = {};
+let graphData = Array(60).fill(0);
+
+function log(message) {
+    const line = document.createElement("div");
+    line.textContent =
+        "[" + new Date().toLocaleTimeString() + "] " + message;
+    $("logs").prepend(line);
+}
+
+function setBar(id, value) {
+    $(id).style.width =
+        Math.max(0, Math.min(100, value || 0)) + "%";
+}
+
+function formatGB(bytes) {
+    return (bytes / 1073741824).toFixed(2) + " GB";
+}
+
+// DEVICE RAM
+
+function getDeviceRAM() {
+    const memory = navigator.deviceMemory;
+
+    if (!memory) {
+        $("ram").textContent = "N/A";
+        $("ramInfo").textContent = "RAM API unavailable";
+        setBar("ramBar", 0);
+        return null;
+    }
+
+    $("ram").textContent = memory + " GB";
+    $("ramInfo").textContent =
+        "Approximate physical RAM · Rounded value";
+
+    setBar("ramBar", 100);
+
+    return {
+        approximateGB: memory,
+        source: "navigator.deviceMemory"
+    };
+}
+
+// STORAGE
+
+async function getStorage() {
+    if (!navigator.storage?.estimate) {
+        $("storage").textContent = "N/A";
+        $("storageInfo").textContent = "Storage API unavailable";
+        setBar("storageBar", 0);
+        return null;
+    }
+
+    try {
+        const data = await navigator.storage.estimate();
+
+        const usage = data.usage || 0;
+        const quota = data.quota || 0;
+        const free = Math.max(0, quota - usage);
+
+        $("storage").textContent = formatGB(free);
+        $("storageInfo").textContent =
+            "Available web storage · Used: " + formatGB(usage);
+
+        setBar(
+            "storageBar",
+            quota ? usage / quota * 100 : 0
+        );
+
+        return {
+            usedGB: (usage / 1073741824).toFixed(3),
+            quotaGB: (quota / 1073741824).toFixed(3),
+            availableGB: (free / 1073741824).toFixed(3),
+            note: "Browser storage, not full disk capacity."
+        };
+
+    } catch {
+        $("storage").textContent = "N/A";
+        $("storageInfo").textContent = "Storage read failed";
+        setBar("storageBar", 0);
+        return null;
+    }
+}
+
+// JS MEMORY
+
+function getJSMemory() {
+    if (!performance.memory) {
+        $("jsMemory").textContent = "N/A";
+        $("jsInfo").textContent = "Heap API unavailable";
+        setBar("jsBar", 0);
+        return null;
+    }
+
+    const m = performance.memory;
+    const used = m.usedJSHeapSize;
+    const limit = m.jsHeapSizeLimit;
+
+    $("jsMemory").textContent = formatGB(used);
+    $("jsInfo").textContent = "Limit: " + formatGB(limit);
+
+    setBar("jsBar", used / limit * 100);
+
+    return {
+        usedGB: (used / 1073741824).toFixed(3),
+        limitGB: (limit / 1073741824).toFixed(3)
+    };
+}
+
+// GPU NAME
+
+function getGPU() {
+    try {
+        const canvas = document.createElement("canvas");
+
+        const gl = canvas.getContext("webgl") ||
+                   canvas.getContext("experimental-webgl");
+
+        if (!gl) return null;
+
+        const ext =
+            gl.getExtension("WEBGL_debug_renderer_info");
+
+        if (ext) {
+            return gl.getParameter(
+                ext.UNMASKED_RENDERER_WEBGL
+            );
+        }
+
+        return gl.getParameter(gl.RENDERER) || "Restricted";
+
+    } catch {
+        return null;
+    }
+}
+
+// CPU
+
+function getCPU() {
+    const cores = navigator.hardwareConcurrency;
+
+    $("cpu").textContent = cores || "N/A";
+    $("threads").textContent = cores || "N/A";
+
+    setBar("cpuBar", cores ? Math.min(100, cores * 6.25) : 0);
+
+    return cores || null;
+}
+
+// NETWORK
+
+function getNetwork() {
+    const n = navigator.connection;
+
+    if (!n) {
+        $("network").textContent = "N/A";
+        $("networkInfo").textContent = "Details unavailable";
+        setBar("networkBar", 0);
+        return null;
+    }
+
+    $("network").textContent = n.effectiveType || "Unknown";
+    $("networkInfo").textContent =
+        "Downlink: " + (n.downlink || "N/A") + " Mbps";
+
+    setBar(
+        "networkBar",
+        n.downlink ? Math.min(100, n.downlink * 10) : 0
+    );
+
+    return {
+        type: n.effectiveType,
+        downlinkMbps: n.downlink,
+        rtt: n.rtt
+    };
+}
+
+// FINGERPRINT
+
+function fingerprint() {
+    $("platform").textContent =
+        navigator.userAgentData?.platform ||
+        navigator.platform || "Unknown";
+
+    $("browser").textContent =
+        navigator.userAgentData?.brands?.[0]?.brand ||
+        "Browser";
+
+    $("language").textContent = navigator.language;
+
+    $("screen").textContent =
+        screen.width + " × " + screen.height;
+
+    $("online").textContent =
+        navigator.onLine ? "YES" : "NO";
+
+    $("protocol").textContent = location.protocol;
+
+    const gpuName = getGPU();
+
+    $("webgl").textContent =
+        gpuName ? "AVAILABLE" : "UNAVAILABLE";
+
+    $("gpu").textContent = gpuName || "N/A";
+
+    $("gpuInfo").textContent =
+        gpuName ? "WebGL renderer" : "Renderer unavailable";
+
+    setBar("gpuBar", gpuName ? 100 : 0);
+}
+
+// GRAPH
+
+function drawGraph() {
+    const canvas = $("graph");
+    const rect = canvas.getBoundingClientRect();
+
+    if (!rect.width) return;
+
+    const dpr = window.devicePixelRatio || 1;
+
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+
+    const w = rect.width;
+    const h = rect.height;
+
+    ctx.strokeStyle = "#343748";
+    ctx.lineWidth = 1;
+
+    for (let i = 1; i < 4; i++) {
+        const y = h * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+    }
+
+    ctx.beginPath();
+
+    graphData.forEach((value, i) => {
+        const x = i / (graphData.length - 1) * w;
+        const y = h - value / 100 * (h - 8) - 4;
+
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    });
+
+    ctx.strokeStyle = "#b58aff";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#a879ff";
+    ctx.shadowBlur = 7;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+
+    ctx.fillStyle = "rgba(168,121,255,.10)";
+    ctx.fill();
+}
+
+function updateGraph() {
+    const memory = performance.memory;
+
+    if (!memory) {
+        $("graphStatus").textContent = "API UNAVAILABLE";
+        graphData.push(0);
+    } else {
+        const value =
+            memory.usedJSHeapSize /
+            memory.jsHeapSizeLimit * 100;
+
+        graphData.push(value);
+
+        $("graphStatus").textContent =
+            "JS HEAP " + value.toFixed(1) + "%";
+    }
+
+    graphData.shift();
+    drawGraph();
+}
+
+// DIAGNOSTIC SCORE
+
+function calculateScore() {
+    const tests = [
+        !!navigator.hardwareConcurrency,
+        !!navigator.language,
+        !!navigator.onLine,
+        !!navigator.userAgent,
+        !!navigator.storage,
+        !!navigator.deviceMemory,
+        !!document.createElement("canvas").getContext("2d"),
+        !!getGPU()
+    ];
+
+    const passed = tests.filter(Boolean).length;
+    const score = Math.round(passed / tests.length * 100);
+
+    $("score").textContent = score + " / 100";
+    $("scoreBar").style.width = score + "%";
+
+    $("scoreInfo").textContent =
+        "Browser capability score: " + passed +
+        " / " + tests.length +
+        ". Not a hardware performance rating.";
+
+    return score;
+}
+
+// MAIN SCAN
+
+async function scan() {
+    const button = $("scanButton");
+
+    button.disabled = true;
+
+    $("status").textContent = "● SCANNING";
+    $("status").style.color = "#ffd477";
+
+    log("DIAG 4.2 scan started.");
+
+    log("Reading device RAM...");
+    const ram = getDeviceRAM();
+
+    log("Reading storage...");
+    const storage = await getStorage();
+
+    log("Reading JavaScript memory...");
+    const jsMemory = getJSMemory();
+
+    log("Detecting CPU...");
+    const cpu = getCPU();
+
+    log("Detecting GPU name...");
+    const gpu = getGPU();
+
+    log("Reading network...");
+    const network = getNetwork();
+
+    log("Collecting fingerprint...");
+    fingerprint();
+
+    const score = calculateScore();
+
+    report = {
+        version: "DIAG 4.2",
+        timestamp: new Date().toISOString(),
+        deviceRAM: ram,
+        browserStorage: storage,
+        javascriptMemory: jsMemory,
+        cpuThreads: cpu,
+        gpu: gpu,
+        network: network,
+        fingerprint: {
+            platform: navigator.platform,
+            browser: navigator.userAgent,
+            language: navigator.language,
+            screen: screen.width + "x" + screen.height
+        },
+        diagnosticScore: score
+    };
+
+    log("Scan completed.");
+
+    $("status").textContent = "● ONLINE";
+    $("status").style.color = "var(--green)";
+
+    button.disabled = false;
+}
+
+// EXPORT
+
+function downloadReport() {
+    if (!Object.keys(report).length) {
+        log("Run scan before exporting.");
+        return;
+    }
+
+    const blob = new Blob(
+        [JSON.stringify(report, null, 2)],
+        {type:"application/json"}
+    );
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "DIAG_4_2_Report.json";
+    a.click();
+
+    URL.revokeObjectURL(url);
+
+    log("JSON report exported.");
+}
+
+// EVENTS
+
+function updateClock() {
+    $("clock").textContent =
+        new Date().toLocaleTimeString();
+}
+
+window.addEventListener("resize", drawGraph);
+
+window.addEventListener("online", () => {
+    $("online").textContent = "YES";
+    log("Network restored.");
+});
+
+window.addEventListener("offline", () => {
+    $("online").textContent = "NO";
+    log("Network disconnected.");
+});
+
+log("CCC DIAG 4.2 initialized.");
+log("100 background particles loaded.");
+log("Waiting for scan...");
+
+scan();
+
+setInterval(updateGraph, 1500);
+setInterval(updateClock, 1000);
+
+</script>
+</body>
+</html>
